@@ -13,7 +13,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  let width=0,height=0,dpr=1,last=0,elapsed=0,level=1,xp=0,gold=0,hp=hero.hp,alive=true,attackCd=0;
  const world={w:2400,h:1800}; const player={x:1200,y:900,r:20,speed:hero.speed};
  let pointerId:number|null=null,origin={x:0,y:0},input={x:0,y:0},touchPoint={x:0,y:0};
- let flash=0; const cooldown=[0,0,0,0];
+ const cooldown=[0,0,0,0];
  const mobs:Unit[]=[];
  for(let i=0;i<16;i++){const angle=i*2.399,rad=220+(i%4)*95;mobs.push({x:1200+Math.cos(angle)*rad,y:900+Math.sin(angle)*rad,hp:65,max:65,kind:"mob",attack:0,radius:13,cool:0})}
  const enemies:Unit[]=[];
@@ -26,7 +26,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",pointerUp);
  function say(s:string){message.textContent=s}
  function nearest(list:Unit[],range:number){let best:Unit|null=null,dist=range;for(const u of list){if(u.hp<=0)continue;const d=Math.hypot(u.x-player.x,u.y-player.y);if(d<dist){dist=d;best=u}}return best}
- function damage(target:Unit,amount:number){target.hp-=amount;flash=.12;if(target.hp<=0){if(target.kind==="mob"){xp+=28;gold+=6;say("Табір очищено! +28 XP · +6 золота")}else{xp+=55;gold+=18;say("Ворожого бійця переможено! +55 XP · +18 золота")}while(xp>=level*100){xp-=level*100;level++;hero.hp+=35;hp=Math.min(hero.hp,hp+35);say("НОВИЙ РІВЕНЬ! Твої характеристики зросли.")}updateHud()}}
+ function damage(target:Unit,amount:number){target.hp-=amount;if(target.hp<=0){if(target.kind==="mob"){xp+=28;gold+=6;say("Табір очищено! +28 XP · +6 золота")}else{xp+=55;gold+=18;say("Ворожого бійця переможено! +55 XP · +18 золота")}while(xp>=level*100){xp-=level*100;level++;hero.hp+=35;hp=Math.min(hero.hp,hp+35);say("НОВИЙ РІВЕНЬ! Твої характеристики зросли.")}updateHud()}}
  function updateHud(){const xpNeed=level*100;app.querySelector("#level")!.textContent="РІВЕНЬ "+level;(app.querySelector("#xpbar") as HTMLElement).style.width=(xp/xpNeed*100)+"%";(app.querySelector("#hpbar") as HTMLElement).style.width=(hp/hero.hp*100)+"%";app.querySelector("#numbers")!.textContent=Math.ceil(hp)+" / "+hero.hp+" HP · "+xp+" / "+xpNeed+" XP";app.querySelector("#gold")!.innerHTML=gold+'<small>ЗОЛОТО</small>'}
  function attack(){if(attackCd>0)return;attackCd=.42;const target=nearest([...mobs,...enemies],112);if(target){damage(target,hero.damage+level*4);say("Удар! "+Math.round(hero.damage+level*4)+" шкоди")}else say("Підійди ближче до цілі")}
  app.querySelector("#attack-live")!.addEventListener("click",attack);
