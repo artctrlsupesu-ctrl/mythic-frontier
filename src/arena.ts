@@ -6,7 +6,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  <div class="world-wrap"><canvas id="world"></canvas><div class="world-label">ПОЛЕ БОЮ · ЗАБУТІ ЗЕМЛІ</div><div class="minimap-live" id="minimap"></div><div class="float-hint" id="hint">Торкнись поля та веди палець — герой рухатиметься за ним</div></div>
  <section class="live-hud"><div class="live-player"><div class="live-avatar" style="--hero:${hero.color}">${hero.symbol}</div><div class="live-vitals"><b>${hero.name} <small id="level">РІВЕНЬ 1</small></b><div class="live-hp"><i id="hpbar"></i></div><div class="live-xp"><i id="xpbar"></i></div><small id="numbers">100% HP · 0 / 100 XP</small></div><b class="live-gold" id="gold">0<small>ЗОЛОТО</small></b></div>
  <div class="live-controls"><div class="touch-tip">РУХ<br/><span>◉</span></div><div class="live-skills"><button data-skill="0">⚔<small>Q</small></button><button data-skill="1">✦<small>W</small></button><button data-skill="2">◈<small>E</small></button><button class="ult" data-skill="3">✧<small>R</small></button></div><button id="attack-live" class="live-attack">✹<small>АТАКА</small></button></div><p id="combat-message">Знищуй нейтралів, отримуй досвід і золото.</p></section></main>`;
- app.querySelector("#back")!.addEventListener("click",back);
+ let stop=()=>{}; app.querySelector("#back")!.addEventListener("click",()=>{stop();back()});
  const canvas=app.querySelector<HTMLCanvasElement>("#world")!,ctx=canvas.getContext("2d")!;
  const wrap=app.querySelector<HTMLElement>(".world-wrap")!;
  const hint=app.querySelector<HTMLElement>("#hint")!,message=app.querySelector<HTMLElement>("#combat-message")!;
@@ -42,13 +42,13 @@ export function startArena(hero:ArenaHero,back:()=>void){
  ctx.strokeStyle="#4c8290";ctx.lineWidth=30;ctx.beginPath();ctx.moveTo(200-camX,world.h-100-camY);ctx.quadraticCurveTo(world.w/2-camX,world.h/2+260-camY,world.w-150-camX,120-camY);ctx.stroke();
  // Forest groves
  for(const [gx,gy] of [[450,350],[600,1250],[1750,400],[1850,1350],[1100,250],[1200,1550]]){ctx.fillStyle="#1a3028";ctx.beginPath();ctx.arc(gx-camX,gy-camY,100,0,Math.PI*2);ctx.fill();for(let k=0;k<7;k++){const a=k*Math.PI*2/7;ctx.fillStyle="#31533b";ctx.beginPath();ctx.arc(gx-camX+Math.cos(a)*62,gy-camY+Math.sin(a)*62,24,0,Math.PI*2);ctx.fill()}}
- for(const [tx,ty,color] of [[150,1650,"#76d4e9"],[2250,150,"#ec8c82"]]){ctx.fillStyle=color;ctx.beginPath();ctx.arc(tx-camX,ty-camY,27,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#17232c";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText("◆",tx-camX,ty-camY+6)}
+ for(const [tx,ty,color] of [[150,1650,"#76d4e9"],[2250,150,"#ec8c82"]] as const){ctx.fillStyle=color;ctx.beginPath();ctx.arc(tx-camX,ty-camY,27,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#17232c";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText("◆",tx-camX,ty-camY+6)}
  mobs.forEach(u=>drawUnit(u,camX,camY));enemies.forEach(u=>drawUnit(u,camX,camY));
  // player marker and soft range ring
  ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,hero.damage>85?55:46,0,Math.PI*2);ctx.strokeStyle="#d8c18a30";ctx.lineWidth=1;ctx.stroke();
  ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,player.r,0,Math.PI*2);ctx.fillStyle=hero.color;ctx.fill();ctx.strokeStyle="#fff4d5";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#13202b";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText(hero.symbol,player.x-camX,player.y-camY+6);
  if(pointerId!==null){const r=canvas.getBoundingClientRect(),px=touchPoint.x-r.left,py=touchPoint.y-r.top;ctx.beginPath();ctx.arc(px,py,24,0,Math.PI*2);ctx.strokeStyle="#e8d6a9aa";ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle="#f2d9a4";ctx.fill()}
- const mm=app.querySelector<HTMLElement>("#minimap")!;mm.innerHTML='<span style="left:'+Math.round(player.x/world.w*100)+'%;top:'+Math.round(player.y/world.h*100)+'%"></span>';
+ const mm=app.querySelector<HTMLElement>("#minimap")!;let marker=mm.querySelector<HTMLElement>("span");if(!marker){marker=document.createElement("span");mm.append(marker)}marker.style.left=(player.x/world.w*100)+"%";marker.style.top=(player.y/world.h*100)+"%";/*'<span style="left:'+Math.round(player.x/world.w*100)+'%;top:'+Math.round(player.y/world.h*100)+'%"></span>';
  const clock=app.querySelector("#clock")!;clock.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
  requestAnimationFrame(frame)}
  updateHud();requestAnimationFrame(frame);
