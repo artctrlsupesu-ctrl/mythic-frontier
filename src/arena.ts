@@ -48,9 +48,14 @@ export function startArena(hero:ArenaHero,back:()=>void){
  ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,hero.damage>85?55:46,0,Math.PI*2);ctx.strokeStyle="#d8c18a30";ctx.lineWidth=1;ctx.stroke();
  ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,player.r,0,Math.PI*2);ctx.fillStyle=hero.color;ctx.fill();ctx.strokeStyle="#fff4d5";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#13202b";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText(hero.symbol,player.x-camX,player.y-camY+6);
  if(pointerId!==null){const r=canvas.getBoundingClientRect(),px=touchPoint.x-r.left,py=touchPoint.y-r.top;ctx.beginPath();ctx.arc(px,py,24,0,Math.PI*2);ctx.strokeStyle="#e8d6a9aa";ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle="#f2d9a4";ctx.fill()}
- const mm=app.querySelector<HTMLElement>("#minimap")!;let marker=mm.querySelector<HTMLElement>("span");if(!marker){marker=document.createElement("span");mm.append(marker)}marker.style.left=(player.x/world.w*100)+"%";marker.style.top=(player.y/world.h*100)+"%";/*'<span style="left:'+Math.round(player.x/world.w*100)+'%;top:'+Math.round(player.y/world.h*100)+'%"></span>';
- const clock=app.querySelector("#clock")!;clock.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
+ const mm=app.querySelector<HTMLElement>("#minimap")!;
+ let marker=mm.querySelector<HTMLElement>("span");
+ if(!marker){marker=document.createElement("span");mm.append(marker)}
+ marker.style.left=(player.x/world.w*100)+"%";
+ marker.style.top=(player.y/world.h*100)+"%";
+ const clock=app.querySelector("#clock")!;
+ clock.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
  requestAnimationFrame(frame)}
  updateHud();requestAnimationFrame(frame);
- return ()=>{alive=false;ro.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);canvas.removeEventListener("pointercancel",pointerUp)};
+ stop=()=>{alive=false;ro.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);canvas.removeEventListener("pointercancel",pointerUp)};
 }
