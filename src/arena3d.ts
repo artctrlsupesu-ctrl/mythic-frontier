@@ -40,7 +40,7 @@ export function createArena3D(container:HTMLElement){
    a.phase+=dt*(u.moving?10:1.7);const swing=u.moving?Math.sin(a.phase)*.52:Math.sin(a.phase)*.025;a.leftLeg.rotation.x=swing;a.rightLeg.rotation.x=-swing;if(a.kind!=="monster"&&a.kind!=="boss"){a.leftArm.rotation.x=-swing*.6;a.rightArm.rotation.x=swing*.6}
    a.root.position.y=Math.abs(Math.sin(a.phase*2))*(u.moving?.04:.008);
   }
-  camera.position.set(cx,1300,cy+280);camera.up.set(0,0,-1);camera.lookAt(cx,0,cy);renderer.render(scene,camera)
+  camera.position.set(cx,1300,cy+750);camera.up.set(0,1,0);camera.lookAt(cx,0,cy);renderer.render(scene,camera)
  }
  function dispose(){ro.disconnect();renderer.dispose();for(const a of actors.values())scene.remove(a.root);actors.clear();renderer.domElement.remove()}
  return{update,dispose,element:renderer.domElement};
