@@ -3,7 +3,7 @@ interface D1Database { prepare(query:string): { bind(...values:unknown[]): { run
 async function verify(initData:string,token:string):Promise<boolean>{
  const params=new URLSearchParams(initData); const hash=params.get("hash"); if(!hash)return false; params.delete("hash");
  const authDate=Number(params.get("auth_date")); const now=Date.now()/1000; if(!Number.isFinite(authDate)||authDate>now+30||now-authDate>86400)return false;
- const check=[...params.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("\n");
+ const pairs:Array<[string,string]>=[]; params.forEach((value,key)=>pairs.push([key,value])); const check=pairs.sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("\n");
  const enc=new TextEncoder(); const secret=await crypto.subtle.sign("HMAC",await crypto.subtle.importKey("raw",enc.encode("WebAppData"),{name:"HMAC",hash:"SHA-256"},false,["sign"]),enc.encode(token));
  const key=await crypto.subtle.importKey("raw",secret,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const sig=await crypto.subtle.sign("HMAC",key,enc.encode(check));
