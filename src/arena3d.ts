@@ -5,7 +5,7 @@ const materials=new Map<string,THREE.MeshStandardMaterial>();
 const geometries=new Map<string,THREE.BufferGeometry>();
 const material=(c:number,m=.25,r=.55)=>{const k=c+":"+m+":"+r;let v=materials.get(k);if(!v){v=new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});materials.set(k,v)}return v};
 function geo<T extends THREE.BufferGeometry>(key:string,make:()=>T):T{let v=geometries.get(key);if(!v){v=make();geometries.set(key,v)}return v as T}
-const box=(w:number,h:number,d:number)=>geo("b:"+w+":"+h+":"+d,()=>box(w,h,d));
+const box=(w:number,h:number,d:number)=>geo("b:"+w+":"+h+":"+d,()=>new THREE.BoxGeometry(w,h,d));
 const sphere=(r:number)=>geo("s:"+r,()=>new THREE.SphereGeometry(r,10,8));
 const capsule=()=>geo("capsule",()=>new THREE.CapsuleGeometry(.27,.5,3,7));
 const cone=(r:number,h:number,n:number)=>geo("c:"+r+":"+h+":"+n,()=>new THREE.ConeGeometry(r,h,n));
