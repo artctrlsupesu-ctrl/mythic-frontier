@@ -1,21 +1,17 @@
 # Telegram bot setup
 
-1. Create a dedicated bot with BotFather for MYTHIC FRONTIER.
-2. Configure the Mini App URL after the web app is deployed.
-3. Add BOT_TOKEN as a secret in the Cloudflare Pages project. Never commit it or send it in chat.
-4. Create a separate D1 database named mythic-frontier-db and apply migrations/0001_init.sql.
-5. Set the new database ID in wrangler.toml.
-6. Implement the bot webhook and persistent Web App menu button after the deployment URL is known.
+1. Create the dedicated bot `@mythic_frontier_bot` with BotFather.
+2. Deploy this repository as a separate Cloudflare Pages project named `mythic-frontier`. Do not reuse ASTERION's project, Worker, or database.
+3. Create a separate Cloudflare D1 database named `mythic-frontier-db`, apply `migrations/0001_init.sql`, and replace the placeholder `database_id` in `wrangler.toml` with the new database ID.
+4. Add these Pages environment variables/secrets:
+   - `BOT_TOKEN` — BotFather token (secret).
+   - `TELEGRAM_WEBHOOK_SECRET` — long random secret (secret).
+   - `APP_URL` — deployed HTTPS Mini App URL.
+5. Set the Telegram webhook to `https://YOUR_DEPLOYMENT/api/telegram` and pass the same `TELEGRAM_WEBHOOK_SECRET` as Telegram's `secret_token`.
+6. In BotFather, configure the bot's menu button to open the same HTTPS Mini App URL.
 
-The /api/auth endpoint verifies Telegram initData on the server and stores player identity/progression in this game's own D1 database. Do not trust initDataUnsafe on the client for authentication.
+The Pages Function `POST /api/auth` validates Telegram `initData` on the server and stores player identity/progression in this game's own D1 database. The client-side `initDataUnsafe` is display-only and is never trusted for authentication.
 
-## Webhook endpoint
+The Pages Function `POST /api/telegram` checks Telegram's `X-Telegram-Bot-Api-Secret-Token` header and replies to `/start` with an in-chat Web App launch button.
 
-The Pages Function `POST /api/bot` handles Telegram `/start` updates and replies with a Web App launch button.
-
-Configure these Cloudflare Pages secrets/environment variables:
-- `BOT_TOKEN`: token from the dedicated BotFather bot.
-- `BOT_WEBHOOK_SECRET`: a long random secret used as Telegram's webhook secret token.
-- `APP_URL`: the deployed HTTPS Mini App URL.
-
-After deploying, set the Telegram webhook to `https://YOUR_DEPLOYMENT/api/bot` and pass the same `BOT_WEBHOOK_SECRET` as Telegram's `secret_token`. Keep all credentials in hosting secrets, never in Git.
+Never commit tokens, webhook secrets, or database credentials to Git. The token previously pasted into chat must be revoked in BotFather before production use.
