@@ -1,5 +1,5 @@
 export type ArenaHero={name:string;symbol:string;color:string;hp:number;damage:number;speed:number};
-type Unit={x:number;y:number;hp:number;max:number;kind:"mob"|"enemy";attack:number;radius:number;cool:number;};
+type Unit={x:number;y:number;hp:number;max:number;kind:"mob"|"enemy";attack:number;radius:number;cool:number;respawn:number;};
 export function startArena(hero:ArenaHero,back:()=>void){
  const app=document.querySelector<HTMLDivElement>("#app")!;
  app.innerHTML=`<main class="arena-live"><header class="live-top"><button id="back">‹</button><div><b>ЗАБУТІ ЗЕМЛІ</b><small>ТРЕНУВАЛЬНА БИТВА · 5×5</small></div><span id="clock">00:00</span></header>
@@ -14,10 +14,11 @@ export function startArena(hero:ArenaHero,back:()=>void){
  const world={w:2400,h:1800}; const player={x:1200,y:900,r:20,speed:hero.speed};
  let pointerId:number|null=null,origin={x:0,y:0},input={x:0,y:0},touchPoint={x:0,y:0};
  const cooldown=[0,0,0,0];
+ const skillTimers:number[]=[];
  const mobs:Unit[]=[];
- for(let i=0;i<16;i++){const angle=i*2.399,rad=220+(i%4)*95;mobs.push({x:1200+Math.cos(angle)*rad,y:900+Math.sin(angle)*rad,hp:65,max:65,kind:"mob",attack:0,radius:13,cool:0})}
+ for(let i=0;i<16;i++){const angle=i*2.399,rad=220+(i%4)*95;mobs.push({x:1200+Math.cos(angle)*rad,y:900+Math.sin(angle)*rad,hp:65,max:65,kind:"mob",attack:0,radius:13,cool:0,respawn:0})}
  const enemies:Unit[]=[];
- for(let i=0;i<5;i++)enemies.push({x:1700+(i%2)*100,y:500+i*145,hp:120,max:120,kind:"enemy",attack:12,radius:17,cool:0});
+ for(let i=0;i<5;i++)enemies.push({x:1700+(i%2)*100,y:500+i*145,hp:120,max:120,kind:"enemy",attack:12,radius:17,cool:0,respawn:0});
  function resize(){const r=wrap.getBoundingClientRect();width=r.width;height=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=width+"px";canvas.style.height=height+"px";ctx.setTransform(dpr,0,0,dpr,0,0)}
  const ro=new ResizeObserver(resize);ro.observe(wrap);resize();
  function pointerDown(e:PointerEvent){if((e.target as HTMLElement).closest("button"))return;pointerId=e.pointerId;canvas.setPointerCapture(pointerId);origin={x:e.clientX,y:e.clientY};touchPoint={x:e.clientX,y:e.clientY};input={x:0,y:0};hint.style.opacity="0";e.preventDefault()}
@@ -26,14 +27,14 @@ export function startArena(hero:ArenaHero,back:()=>void){
  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",pointerUp);
  function say(s:string){message.textContent=s}
  function nearest(list:Unit[],range:number){let best:Unit|null=null,dist=range;for(const u of list){if(u.hp<=0)continue;const d=Math.hypot(u.x-player.x,u.y-player.y);if(d<dist){dist=d;best=u}}return best}
- function damage(target:Unit,amount:number){target.hp-=amount;if(target.hp<=0){if(target.kind==="mob"){xp+=28;gold+=6;say("Табір очищено! +28 XP · +6 золота")}else{xp+=55;gold+=18;say("Ворожого бійця переможено! +55 XP · +18 золота")}while(xp>=level*100){xp-=level*100;level++;hero.hp+=35;hp=Math.min(hero.hp,hp+35);say("НОВИЙ РІВЕНЬ! Твої характеристики зросли.")}updateHud()}}
+ function damage(target:Unit,amount:number){if(target.hp<=0)return;target.hp-=amount;if(target.hp<=0){if(target.kind==="mob"){xp+=28;gold+=6;target.respawn=12;say("Табір очищено! +28 XP · +6 золота")}else{xp+=55;gold+=18;say("Ворожого бійця переможено! +55 XP · +18 золота");target.respawn=8}while(xp>=level*100){xp-=level*100;level++;hero.hp+=35;hp=Math.min(hero.hp,hp+35);say("НОВИЙ РІВЕНЬ! Твої характеристики зросли.")}updateHud()}}
  function updateHud(){const xpNeed=level*100;app.querySelector("#level")!.textContent="РІВЕНЬ "+level;(app.querySelector("#xpbar") as HTMLElement).style.width=(xp/xpNeed*100)+"%";(app.querySelector("#hpbar") as HTMLElement).style.width=(hp/hero.hp*100)+"%";app.querySelector("#numbers")!.textContent=Math.ceil(hp)+" / "+hero.hp+" HP · "+xp+" / "+xpNeed+" XP";app.querySelector("#gold")!.innerHTML=gold+'<small>ЗОЛОТО</small>'}
  function attack(){if(attackCd>0)return;attackCd=.42;const target=nearest([...mobs,...enemies],112);if(target){damage(target,hero.damage+level*4);say("Удар! "+Math.round(hero.damage+level*4)+" шкоди")}else say("Підійди ближче до цілі")}
  app.querySelector("#attack-live")!.addEventListener("click",attack);
- app.querySelectorAll<HTMLButtonElement>("[data-skill]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.skill);if(cooldown[n]>0)return;cooldown[n]=n===3?12:5;b.classList.add("cooldown");const targets=[...mobs,...enemies].filter(u=>u.hp>0&&Math.hypot(u.x-player.x,u.y-player.y)<(n===3?220:145));if(n===2){hp=Math.min(hero.hp,hp+hero.hp*.18);updateHud();say("Арканне відновлення: +18% здоров'я")}else{for(const t of targets)damage(t,hero.damage*(n===3?2.1:n===1?1.45:1.1));say(targets.length?"Здібність влучила по "+targets.length+" цілях":"Здібність активована — цілей поруч немає")}setTimeout(()=>b.classList.remove("cooldown"),(n===3?12000:5000))}));
+ app.querySelectorAll<HTMLButtonElement>("[data-skill]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.skill);if(cooldown[n]>0)return;if(cooldown[n]>0)return;cooldown[n]=n===3?12:5;b.classList.add("cooldown");b.setAttribute("disabled","true");const targets=[...mobs,...enemies].filter(u=>u.hp>0&&Math.hypot(u.x-player.x,u.y-player.y)<(n===3?220:145));if(n===2){hp=Math.min(hero.hp,hp+hero.hp*.18);updateHud();say("Арканне відновлення: +18% здоров'я")}else{for(const t of targets)damage(t,hero.damage*(n===3?2.1:n===1?1.45:1.1));say(targets.length?"Здібність влучила по "+targets.length+" цілях":"Здібність активована — цілей поруч немає")}skillTimers[n]=window.setTimeout(()=>{b.classList.remove("cooldown");b.removeAttribute("disabled")},(n===3?12000:5000))}));
  function drawUnit(u:Unit,cameraX:number,cameraY:number){const x=u.x-cameraX,y=u.y-cameraY;if(x<-50||y<-50||x>width+50||y>height+50)return;ctx.beginPath();ctx.arc(x,y,u.radius,0,Math.PI*2);ctx.fillStyle=u.kind==="mob"?"#9a7846":"#9b4f55";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=u.kind==="mob"?"#e4c17a":"#ef9b91";ctx.stroke();ctx.fillStyle="#f5e8c9";ctx.fillRect(x-u.radius,y-u.radius-8,u.radius*2,3);ctx.fillStyle="#83cf8d";ctx.fillRect(x-u.radius,y-u.radius-8,u.radius*2*Math.max(0,u.hp/u.max),3);ctx.fillStyle="#fff";ctx.font="10px sans-serif";ctx.textAlign="center";ctx.fillText(u.kind==="mob"?"♟":"✧",x,y+4)}
  function frame(now:number){if(!alive)return;const dt=Math.min((now-last)/1000||0,.04);last=now;elapsed+=dt;attackCd=Math.max(0,attackCd-dt);cooldown.forEach((v,i)=>cooldown[i]=Math.max(0,v-dt));player.x=Math.max(40,Math.min(world.w-40,player.x+input.x*player.speed*dt));player.y=Math.max(40,Math.min(world.h-40,player.y+input.y*player.speed*dt));
- for(const u of enemies){if(u.hp<=0)continue;const d=Math.hypot(player.x-u.x,player.y-u.y);if(d<260){u.x+=(player.x-u.x)/Math.max(d,1)*45*dt;u.y+=(player.y-u.y)/Math.max(d,1)*45*dt;if(d<42){u.cool-=dt;if(u.cool<=0){u.cool=1.2;hp=Math.max(0,hp-u.attack);updateHud();say("Ворог атакує!");if(hp<=0){say("Героя переможено. Повернись на вибір героя.");input={x:0,y:0}}}}}}
+ for(const u of [...mobs,...enemies]){if(u.hp<=0){if(u.respawn>0){u.respawn-=dt;if(u.respawn<=0){u.hp=u.max;u.cool=0}}continue}if(u.kind!=="enemy")continue;const d=Math.hypot(player.x-u.x,player.y-u.y);if(d<260){u.x+=(player.x-u.x)/Math.max(d,1)*45*dt;u.y+=(player.y-u.y)/Math.max(d,1)*45*dt;if(d<42){u.cool-=dt;if(u.cool<=0){u.cool=1.2;hp=Math.max(0,hp-u.attack);updateHud();say("Ворог атакує!");if(hp<=0){say("ГЕРОЯ ПЕРЕМОЖЕНО · ПОВЕРНЕННЯ ЧЕРЕЗ 5 СЕК.");input={x:0,y:0};setTimeout(()=>{if(!alive)return;hp=hero.hp;player.x=1200;player.y=900;updateHud();say("Ти повернувся на поле бою!")},5000)}}}}}
  const camX=Math.max(0,Math.min(world.w-width,player.x-width/2)),camY=Math.max(0,Math.min(world.h-height,player.y-height/2));
  ctx.clearRect(0,0,width,height);ctx.fillStyle="#263d32";ctx.fillRect(0,0,width,height);
  for(let x=Math.floor(camX/64)*64;x<camX+width+64;x+=64)for(let y=Math.floor(camY/64)*64;y<camY+height+64;y+=64){ctx.fillStyle=((x/64+y/64)%2===0)?"#ffffff06":"#00000006";ctx.fillRect(x-camX,y-camY,64,64)}
@@ -57,5 +58,5 @@ export function startArena(hero:ArenaHero,back:()=>void){
  clock.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
  requestAnimationFrame(frame)}
  updateHud();requestAnimationFrame(frame);
- stop=()=>{alive=false;ro.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);canvas.removeEventListener("pointercancel",pointerUp)};
+ stop=()=>{alive=false;skillTimers.forEach(t=>clearTimeout(t));ro.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);canvas.removeEventListener("pointercancel",pointerUp)};
 }
