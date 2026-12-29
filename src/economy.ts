@@ -25,3 +25,18 @@ export const ITEMS:Item[]=[
 {id:"smoke",name:"Димова бомба",icon:"🌫️",category:"consumable",price:180,description:"Дає коротке прискорення на 2 секунди.",active:"Прискорення 2 с"}
 ];
 export const CATEGORY_LABELS:Record<string,string>={all:"Усі",weapon:"Зброя",magic:"Магія",defense:"Захист",mobility:"Мобільність",recovery:"Відновлення",special:"Особливі",component:"Компоненти",consumable:"Витратні"};
+
+export type Recipe={itemId:string;components:string[];combineCost:number};
+export const RECIPES:Recipe[]=[
+{itemId:"phoenix",components:["iron-edge","blood-gem"],combineCost:850},
+{itemId:"frost-plate",components:["vitality","steel-mail"],combineCost:650},
+{itemId:"void-orb",components:["arcane-dust","arcane-dust"],combineCost:1100},
+{itemId:"storm-boots",components:["swift-boots","swift-boots"],combineCost:450},
+{itemId:"blood-amulet",components:["iron-edge","blood-gem"],combineCost:950},
+{itemId:"guardian",components:["vitality","steel-mail"],combineCost:1000},
+{itemId:"stormfang",components:["iron-edge","swift-boots"],combineCost:900},
+{itemId:"archmage",components:["arcane-dust","arcane-dust"],combineCost:1000},
+{itemId:"shadowstep",components:["swift-boots","iron-edge"],combineCost:850},
+{itemId:"sun-aegis",components:["vitality","steel-mail"],combineCost:1300},
+{itemId:"oracle",components:["arcane-dust","vitality"],combineCost:1200}
+];
