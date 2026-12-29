@@ -54,7 +54,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
   poly([[-6,-9],[0,-12],[6,-9],[5,1],[0,5],[-5,1]],friendly?"#9dc2c9":"#d49a8b",edge);
   ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,2);ctx.stroke();
   // Arms and gauntlets
-  poly([[-11,-7],[-17,-4],[-15,3],[-10,2],[-7,-3]],dark,edge);poly([[11,-7],[17,-4],[15,3],[10,2],[7,-3]],dark,edge);
+  ctx.save();ctx.translate(-10,-5);ctx.rotate(Math.sin(phase*10)*.16-(attackPose>0?attackPose*1.1:0));poly([[-3,-2],[-8,1],[-5,8],[0,7],[3,1]],dark,edge);ctx.restore();ctx.save();ctx.translate(10,-5);ctx.rotate(-Math.sin(phase*10)*.16+(attackPose>0?attackPose*1.1:0));poly([[3,-2],[8,1],[5,8],[0,7],[-3,1]],dark,edge);ctx.restore();
   // Helmet / face
   ctx.beginPath();ctx.ellipse(0,-14,8,8,0,0,Math.PI*2);ctx.fillStyle=variant==="mage"?"#3b638d":"#8b9aa0";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=edge;ctx.stroke();
   ctx.fillStyle="#17212b";ctx.fillRect(-5,-15,10,3);ctx.fillStyle=variant==="mage"?"#9deaff":"#f5d58e";ctx.fillRect(-3,-14,2,1.5);ctx.fillRect(2,-14,2,1.5);
