@@ -12,7 +12,7 @@ const cone=(r:number,h:number,n:number)=>geo("c:"+r+":"+h+":"+n,()=>new THREE.Co
 const cylinder=(a:number,b:number,h:number,n:number)=>geo("cy:"+a+":"+b+":"+h+":"+n,()=>new THREE.CylinderGeometry(a,b,h,n));
 const torus=(r:number,t:number)=>geo("t:"+r+":"+t,()=>new THREE.TorusGeometry(r,t,5,18));
 const dodeca=(r:number,d:number)=>geo("d:"+r+":"+d,()=>new THREE.DodecahedronGeometry(r,d));
-function part(g:THREE.Group,w:number,h:number,d:number,m:THREE.Material,x:number,y:number,z:number){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
+function part(g:THREE.Group,w:number,h:number,d:number,m:THREE.Material,x:number,y:number,z:number){const o=new THREE.Mesh(box(w,h,d),m);o.position.set(x,y,z);g.add(o);return o}
 function ball(g:THREE.Group,r:number,m:THREE.Material,x:number,y:number,z:number){const o=new THREE.Mesh(sphere(r),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}
 function warrior(u:ModelUnit):Actor{
  const g=new THREE.Group(),blue=u.team==="ally",armor=material(blue?0x397fa5:0x963f49,.75,.3),bright=material(blue?0x9ce4f0:0xffb09a,.65,.28),dark=material(u.variant==="assassin"?0x272238:0x202a35),gold=material(0xd7ad65,.8,.25);
@@ -24,8 +24,8 @@ function warrior(u:ModelUnit):Actor{
  for(const a of [la,ra]){part(a,.14,.45,.16,armor,0,-.19,0);ball(a,.1,bright,0,-.41,.02)}
  part(ra,.045,.8,.06,gold,0,-.15,.12);part(ra,.2,.07,.08,bright,0,-.55,.12);
  if(u.variant==="tank"){const shield=new THREE.Mesh(cylinder(.27,.33,.12,6),gold);shield.position.set(-.5,1.12,.12);shield.rotation.x=Math.PI/2;g.add(shield);const crest=new THREE.Mesh(cone(.12,.4,5),gold);crest.position.y=2.2;g.add(crest)}
- if(u.variant==="mage"){const robe=new THREE.Mesh(new THREE.ConeGeometry(.46,.8,7),material(0x51417b));robe.position.y=.76;g.add(robe);ball(g,.12,material(0x83eaff,.7,.18),.48,2,.1);part(g,.035,.85,.035,gold,.48,1.5,.08)}
- if(u.variant==="assassin"){const hood=new THREE.Mesh(new THREE.ConeGeometry(.31,.52,5),dark);hood.position.y=2.04;g.add(hood);part(g,.035,.48,.04,bright,-.48,1.2,.1)}
+ if(u.variant==="mage"){const robe=new THREE.Mesh(cone(.46,.8,7),material(0x51417b));robe.position.y=.76;g.add(robe);ball(g,.12,material(0x83eaff,.7,.18),.48,2,.1);part(g,.035,.85,.035,gold,.48,1.5,.08)}
+ if(u.variant==="assassin"){const hood=new THREE.Mesh(cone(.31,.52,5),dark);hood.position.y=2.04;g.add(hood);part(g,.035,.48,.04,bright,-.48,1.2,.1)}
  const cape=new THREE.Mesh(cone(.46,.86,6),dark);cape.position.set(0,.9,-.25);cape.rotation.x=-.2;g.add(cape);
  const ring=new THREE.Mesh(torus(.4,.022),material(blue?0x5dd8f4:0xff6e62));ring.rotation.x=Math.PI/2;ring.position.y=.025;g.add(ring);
  return{root:g,leftLeg:ll,rightLeg:rl,leftArm:la,rightArm:ra,phase:(u.x*7+u.y*3)%6,kind:u.kind};
