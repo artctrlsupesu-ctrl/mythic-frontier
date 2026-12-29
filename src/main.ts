@@ -11,7 +11,9 @@ const app=document.querySelector<HTMLDivElement>("#app")!;
 type TelegramWebApp={ready():void;expand():void;requestFullscreen?():void;initData?:string;initDataUnsafe?:{user?:{first_name?:string}}};
 const tg=(window as Window & {Telegram?:{WebApp?:TelegramWebApp}}).Telegram?.WebApp;
 tg?.ready(); tg?.expand();
-let player=tg?.initDataUnsafe?.user?.first_name || "МАНДРІВНИК";\nlet telegramVerified=false;\nasync function verifyTelegramSession(){if(!tg?.initData)return;try{const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});if(!response.ok)return;const data=await response.json() as {profile?:{display_name?:string}};telegramVerified=true;player=data.profile?.display_name||player;renderHome()}catch{/* Browser preview can run as a guest without a backend. */}}
+let player=tg?.initDataUnsafe?.user?.first_name || "МАНДРІВНИК";
+let telegramVerified=false;
+async function verifyTelegramSession(){if(!tg?.initData)return;try{const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});if(!response.ok)return;const data=await response.json() as {profile?:{display_name?:string}};telegramVerified=true;player=data.profile?.display_name||player;renderHome()}catch{/* Browser preview can run as a guest without a backend. */}}
 let chosen=0;
 function renderHome(){
  const h=heroes[chosen];
@@ -31,4 +33,5 @@ function renderHome(){
 }
 function renderArena(){ startArena(heroes[chosen], renderHome); }
 function safe(s:string){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!))}
-renderHome();\nvoid verifyTelegramSession();
+renderHome();
+void verifyTelegramSession();
