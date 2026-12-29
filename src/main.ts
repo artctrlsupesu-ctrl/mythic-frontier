@@ -8,15 +8,15 @@ const heroes:Hero[] = [
  {name:"ELARA",role:"АРКАНІСТ · МАГ",symbol:"✧",color:"#69c9ee",hp:720,damage:86,speed:270,story:"Володарка аркани. Контролює поле бою магічною силою."}
 ];
 const app=document.querySelector<HTMLDivElement>("#app")!;
-type TelegramWebApp={ready():void;expand():void;requestFullscreen?():void;initDataUnsafe?:{user?:{first_name?:string}}};
+type TelegramWebApp={ready():void;expand():void;requestFullscreen?():void;initData?:string;initDataUnsafe?:{user?:{first_name?:string}}};
 const tg=(window as Window & {Telegram?:{WebApp?:TelegramWebApp}}).Telegram?.WebApp;
 tg?.ready(); tg?.expand();
-const player=tg?.initDataUnsafe?.user?.first_name || "МАНДРІВНИК";
+let player=tg?.initDataUnsafe?.user?.first_name || "МАНДРІВНИК";\nlet telegramVerified=false;\nasync function verifyTelegramSession(){if(!tg?.initData)return;try{const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});if(!response.ok)return;const data=await response.json() as {profile?:{display_name?:string}};telegramVerified=true;player=data.profile?.display_name||player;renderHome()}catch{/* Browser preview can run as a guest without a backend. */}}
 let chosen=0;
 function renderHome(){
  const h=heroes[chosen];
  app.innerHTML=`<main class="shell">
- <header class="topbar"><div class="brand"><span class="sigil">✦</span><div><b>MYTHIC FRONTIER</b><small>THE BATTLE BEGINS</small></div></div><div class="profile"><i></i>${safe(player)}</div></header>
+ <header class="topbar"><div class="brand"><span class="sigil">✦</span><div><b>MYTHIC FRONTIER</b><small>THE BATTLE BEGINS</small></div></div><div class="profile"><i></i>${safe(player)}<small>${telegramVerified?" · VERIFIED":" · GUEST"}</small></div></header>
  <section class="hero-stage"><div class="eyebrow">✧ ОБЕРИ СВОЮ ЛЕГЕНДУ ✧</div>
  <div class="hero-art" style="--hero:${h.color}"><div class="orb"><span>${h.symbol}</span></div><small>0${chosen+1} / 03</small></div>
  <div class="hero-info"><label>${h.role}</label><h1>${h.name}</h1><p>${h.story}</p></div>
@@ -31,4 +31,4 @@ function renderHome(){
 }
 function renderArena(){ startArena(heroes[chosen], renderHome); }
 function safe(s:string){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!))}
-renderHome();
+renderHome();\nvoid verifyTelegramSession();
