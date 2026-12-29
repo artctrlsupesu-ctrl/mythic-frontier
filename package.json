@@ -12,6 +12,10 @@
   "devDependencies": {
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
-    "@cloudflare/workers-types": "^4.20241127.0"
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "@types/three": "^0.172.0"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
   }
 }
