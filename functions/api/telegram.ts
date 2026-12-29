@@ -4,11 +4,14 @@ interface Env {
   APP_URL: string;
 }
 
+type TelegramMessage = {
+  chat?: { id: number };
+  text?: string;
+};
+
 type TelegramUpdate = {
-  message?: {
-    chat?: { id: number };
-    text?: string;
-  };
+  message?: TelegramMessage;
+  edited_message?: TelegramMessage;
 };
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -16,8 +19,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return Response.json({ error: "Bot is not configured" }, { status: 503 });
   }
 
-  const suppliedSecret = request.headers.get("x-telegram-bot-api-secret-token");
-  if (suppliedSecret !== env.TELEGRAM_WEBHOOK_SECRET) {
+  if (request.headers.get("x-telegram-bot-api-secret-token") !== env.TELEGRAM_WEBHOOK_SECRET) {
     return new Response("Unauthorized", { status: 401 });
   }
 
@@ -28,35 +30,57 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return new Response("Bad request", { status: 400 });
   }
 
-  const message = update.message;
+  const message = update.message ?? update.edited_message;
   const chatId = message?.chat?.id;
-  const text = message?.text?.trim() ?? "";
-  if (!chatId || !text.startsWith("/")) return new Response("OK");
+  const rawText = message?.text?.trim() ?? "";
+  if (!chatId || !rawText.startsWith("/")) return new Response("OK");
 
-  const appUrl = env.APP_URL.replace(/\/$/, "");
-  const isStart = text === "/start" || text.startsWith("/start ");
-  const reply = isStart
-    ? {
-        text: "⚔️ Ласкаво просимо до MYTHIC FRONTIER! Обирай героя, досліджуй Забуті Землі та готуйся до битви 5×5.",
-        reply_markup: {
-          inline_keyboard: [[{ text: "⚔️ УВІЙТИ В ГРУ", web_app: { url: appUrl } }]],
-        },
-      }
-    : {
-        text: "MYTHIC FRONTIER — MOBA 5×5. Натисни кнопку нижче, щоб увійти на арену.",
-        reply_markup: {
-          inline_keyboard: [[{ text: "ВІДКРИТИ ГРУ", web_app: { url: appUrl } }]],
-        },
-      };
+  const command = rawText.split(/\\s+/, 1)[0].split("@", 1)[0].toLowerCase();
+  const appUrl = env.APP_URL.replace(/\\/$/, "");
+  const isStart = command === "/start";
+  const isHelp = command === "/help";
+  const isAbout = command === "/about";
+
+  const heading = isStart
+    ? "⚔️ Ласкаво просимо до MYTHIC FRONTIER!"
+    : isHelp
+      ? "📜 Команди MYTHIC FRONTIER"
+      : isAbout
+        ? "🌍 MYTHIC FRONTIER — фентезійна MOBA 5×5."
+        : "Готовий до битви? Арена чекає!";
+
+  const details = isHelp
+    ? "/start — увійти в гру\\n/play — відкрити арену\\n/about — про гру\\n/help — список команд"
+    : isStart
+      ? "Обирай героя, досліджуй Забуті Землі, бийся з нейтральними монстрами та змагайся у битвах 5×5."
+      : "Розвивай героя, здобувай досвід і золото та допомагай команді знищити ворожу базу.";
 
   const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, ...reply }),
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: `${heading}\\n\\n${details}`,
+      reply_markup: {
+        inline_keyboard: [[{ text: "⚔️ УВІЙТИ В ГРУ", web_app: { url: appUrl } }]],
+      },
+    }),
   });
 
   if (!response.ok) {
     return Response.json({ error: "Telegram delivery failed" }, { status: 502 });
   }
+
+  if (isStart) {
+    await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/setChatMenuButton`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        menu_button: { type: "web_app", text: "Грати", web_app: { url: appUrl } },
+      }),
+    });
+  }
+
   return new Response("OK");
 };
