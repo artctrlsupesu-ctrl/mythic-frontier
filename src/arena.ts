@@ -10,7 +10,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  const canvas=app.querySelector<HTMLCanvasElement>("#world")!,ctx=canvas.getContext("2d")!;
  const wrap=app.querySelector<HTMLElement>(".world-wrap")!;
  const hint=app.querySelector<HTMLElement>("#hint")!,message=app.querySelector<HTMLElement>("#combat-message")!;
- let width=0,height=0,dpr=1,last=0,elapsed=0,level=1,xp=0,gold=0,hp=hero.hp,alive=true,attackCd=0;
+ let width=0,height=0,dpr=1,last=0,elapsed=0,level=1,xp=0,gold=0,hp=hero.hp,alive=true,attackCd=0,attackAnim=0,playerFacing=0;
  const world={w:2400,h:1800}; const player={x:1200,y:900,r:20,speed:hero.speed};
  let pointerId:number|null=null,origin={x:0,y:0},input={x:0,y:0},touchPoint={x:0,y:0};
  const cooldown=[0,0,0,0];
@@ -36,17 +36,19 @@ export function startArena(hero:ArenaHero,back:()=>void){
  function nearest(list:Unit[],range:number){let best:Unit|null=null,dist=range;for(const u of list){if(u.hp<=0)continue;const d=Math.hypot(u.x-player.x,u.y-player.y);if(d<dist){dist=d;best=u}}return best}
  function damage(target:Unit,amount:number){if(target.hp<=0)return;target.hp-=amount;if(target.hp<=0){if(target.kind==="mob"){const boss=target.radius>25;const rewardXp=boss?260:28,rewardGold=boss?140:6;xp+=rewardXp;gold+=rewardGold;target.respawn=boss?75:12;say(boss?"БОСА ПЕРЕМОЖЕНО! +260 XP · +140 золота":"Табір очищено! +28 XP · +6 золота")}else if(target.kind==="enemy"){xp+=55;gold+=18;say("Ворожого бійця переможено! +55 XP · +18 золота");target.respawn=8}else{target.respawn=6}while(xp>=level*100){xp-=level*100;level++;hero.hp+=35;hp=Math.min(hero.hp,hp+35);say("НОВИЙ РІВЕНЬ! Твої характеристики зросли.")}updateHud()}}
  function updateHud(){const xpNeed=level*100;app.querySelector("#level")!.textContent="РІВЕНЬ "+level;(app.querySelector("#xpbar") as HTMLElement).style.width=(xp/xpNeed*100)+"%";(app.querySelector("#hpbar") as HTMLElement).style.width=(hp/hero.hp*100)+"%";app.querySelector("#numbers")!.textContent=Math.ceil(hp)+" / "+hero.hp+" HP · "+xp+" / "+xpNeed+" XP";app.querySelector("#gold")!.innerHTML=gold+'<small>ЗОЛОТО</small>'}
- function attack(){if(attackCd>0||ended)return;attackCd=.42;const target=nearest([...mobs,...enemies,...minions.filter(u=>u.kind==="enemy")],112);if(target){damage(target,hero.damage+level*4);say("Удар! "+Math.round(hero.damage+level*4)+" шкоди");return}const tower=towers.find(t=>t.team==="enemy"&&t.hp>0&&Math.hypot(t.x-player.x,t.y-player.y)<105);if(tower){tower.hp=Math.max(0,tower.hp-(hero.damage+level*4));say(tower.hp===0?"Ворожу вежу зруйновано!":"Атакуєш ворожу вежу");return}if(Math.hypot(cores.enemy.x-player.x,cores.enemy.y-player.y)<100&&towers.filter(t=>t.team==="enemy").every(t=>t.hp<=0)){cores.enemy.hp=Math.max(0,cores.enemy.hp-hero.damage-level*4);if(!cores.enemy.hp){ended=true;say("ПЕРЕМОГА! Вороже ядро знищено.")}else say("Атакуєш вороже ядро!")}else say("Підійди ближче до цілі") }
+ function attack(){if(attackCd>0||ended)return;attackCd=.42;attackAnim=.28;const target=nearest([...mobs,...enemies,...minions.filter(u=>u.kind==="enemy")],112);if(target){damage(target,hero.damage+level*4);say("Удар! "+Math.round(hero.damage+level*4)+" шкоди");return}const tower=towers.find(t=>t.team==="enemy"&&t.hp>0&&Math.hypot(t.x-player.x,t.y-player.y)<105);if(tower){tower.hp=Math.max(0,tower.hp-(hero.damage+level*4));say(tower.hp===0?"Ворожу вежу зруйновано!":"Атакуєш ворожу вежу");return}if(Math.hypot(cores.enemy.x-player.x,cores.enemy.y-player.y)<100&&towers.filter(t=>t.team==="enemy").every(t=>t.hp<=0)){cores.enemy.hp=Math.max(0,cores.enemy.hp-hero.damage-level*4);if(!cores.enemy.hp){ended=true;say("ПЕРЕМОГА! Вороже ядро знищено.")}else say("Атакуєш вороже ядро!")}else say("Підійди ближче до цілі") }
  app.querySelector("#attack-live")!.addEventListener("click",attack);
  app.querySelectorAll<HTMLButtonElement>("[data-skill]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.skill);if(cooldown[n]>0)return;if(cooldown[n]>0)return;cooldown[n]=n===3?12:5;b.classList.add("cooldown");b.setAttribute("disabled","true");const targets=[...mobs,...enemies,...minions.filter(u=>u.kind==="enemy")].filter(u=>u.hp>0&&Math.hypot(u.x-player.x,u.y-player.y)<(n===3?220:145));if(n===2){hp=Math.min(hero.hp,hp+hero.hp*.18);updateHud();say("Арканне відновлення: +18% здоров'я")}else{for(const t of targets)damage(t,hero.damage*(n===3?2.1:n===1?1.45:1.1));say(targets.length?"Здібність влучила по "+targets.length+" цілях":"Здібність активована — цілей поруч немає")}skillTimers[n]=window.setTimeout(()=>{b.classList.remove("cooldown");b.removeAttribute("disabled")},(n===3?12000:5000))}));
  function poly(points:number[][],fill:string,stroke="#171b20"){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=stroke;ctx.stroke()}
- function drawWarrior(x:number,y:number,scale:number,team:"ally"|"enemy",variant:"tank"|"assassin"|"mage"|"soldier"="soldier",angle=0){
+ function drawWarrior(x:number,y:number,scale:number,team:"ally"|"enemy",variant:"tank"|"assassin"|"mage"|"soldier"="soldier",angle=0,phase=0,moving=false,attackPose=0){
   const friendly=team==="ally",metal=friendly?"#4b91b9":"#a94f55",edge=friendly?"#a9e3f2":"#f2aaa0",dark=friendly?"#18394d":"#4a2028";
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
   // Ground shadow, boots and flowing cloak
   ctx.fillStyle="#07100db0";ctx.beginPath();ctx.ellipse(0,5,13,8,0,0,Math.PI*2);ctx.fill();
-  poly([[-8,-4],[-13,8],[-7,6],[0,13],[7,6],[13,8],[8,-4]],variant==="assassin"?"#33283f":dark);
-  ctx.fillStyle="#171b22";ctx.fillRect(-8,1,5,7);ctx.fillRect(3,1,5,7);
+  const stride=moving?Math.sin(phase*10)*3:Math.sin(phase*2)*.45;
+  poly([[-8,-4],[-13,8+stride],[-7,6],[0,13],[7,6],[13,8-stride],[8,-4]],variant==="assassin"?"#33283f":dark);
+  ctx.save();ctx.translate(0,-3);ctx.rotate(Math.sin(phase*3)*.035);poly([[-10,-8],[-16,0-stride],[-13,10-stride],[0,15],[13,10+stride],[16,0+stride],[10,-8]],variant==="assassin"?"#33283f":dark);ctx.restore();
+  ctx.fillStyle="#171b22";ctx.save();ctx.translate(-5,4);ctx.rotate(moving?Math.sin(phase*10)*.22:0);ctx.fillRect(-3,-3,5,9);ctx.restore();ctx.save();ctx.translate(5,4);ctx.rotate(moving?-Math.sin(phase*10)*.22:0);ctx.fillRect(-2,-3,5,9);ctx.restore();
   // Shoulders and plated torso
   poly([[-10,-8],[-15,-5],[-12,1],[-7,0],[-5,7],[5,7],[7,0],[12,1],[15,-5],[10,-8],[6,-11],[-6,-11]],metal);
   poly([[-6,-9],[0,-12],[6,-9],[5,1],[0,5],[-5,1]],friendly?"#9dc2c9":"#d49a8b",edge);
@@ -64,7 +66,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  }
  function drawUnit(u:Unit,cameraX:number,cameraY:number){
   const x=u.x-cameraX,y=u.y-cameraY;if(x<-55||y<-55||x>width+55||y>height+55)return;
-  if(u.minion){drawWarrior(x,y,.48,u.kind==="ally"?"ally":"enemy","soldier");}
+  if(u.minion){drawWarrior(x,y,.48,u.kind==="ally"?"ally":"enemy","soldier",0,elapsed+u.x*.01,true);}
   else if(u.kind==="mob"){
    const boss=u.radius>25,scale=boss?1.65:.72;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
    ctx.fillStyle="#10120f99";ctx.beginPath();ctx.ellipse(0,7,18,9,0,0,Math.PI*2);ctx.fill();
@@ -76,10 +78,10 @@ export function startArena(hero:ArenaHero,back:()=>void){
    poly([[-12,0],[-21,8],[-15,10],[-7,5]],boss?"#67467e":"#8a6941");poly([[12,0],[21,8],[15,10],[7,5]],boss?"#67467e":"#8a6941");
    if(boss){poly([[-8,-17],[-13,-29],[-2,-21]],"#c08be0");poly([[8,-17],[13,-29],[2,-21]],"#c08be0")}
    ctx.restore();
-  }else drawWarrior(x,y,u.kind==="ally"?.82:.9,u.kind==="ally"?"ally":"enemy",u.kind==="ally"?"tank":"assassin");
+  }else drawWarrior(x,y,u.kind==="ally"?.82:.9,u.kind==="ally"?"ally":"enemy",u.kind==="ally"?"tank":"assassin",0,elapsed+u.x*.006,true);
   ctx.fillStyle="#171b20";ctx.fillRect(x-u.radius-2,y-u.radius-13,u.radius*2+4,4);ctx.fillStyle="#82d49a";ctx.fillRect(x-u.radius-1,y-u.radius-12,(u.radius*2+2)*Math.max(0,u.hp/u.max),2);
  }
- function frame(now:number){if(!alive)return;const dt=Math.min((now-last)/1000||0,.04);last=now;elapsed+=dt;attackCd=Math.max(0,attackCd-dt);cooldown.forEach((v,i)=>cooldown[i]=Math.max(0,v-dt));player.x=Math.max(40,Math.min(world.w-40,player.x+input.x*player.speed*dt));player.y=Math.max(40,Math.min(world.h-40,player.y+input.y*player.speed*dt));
+ function frame(now:number){if(!alive)return;const dt=Math.min((now-last)/1000||0,.04);last=now;elapsed+=dt;attackCd=Math.max(0,attackCd-dt);attackAnim=Math.max(0,attackAnim-dt);if(Math.hypot(input.x,input.y)>.08)playerFacing=Math.atan2(input.y,input.x)+Math.PI/2;cooldown.forEach((v,i)=>cooldown[i]=Math.max(0,v-dt));player.x=Math.max(40,Math.min(world.w-40,player.x+input.x*player.speed*dt));player.y=Math.max(40,Math.min(world.h-40,player.y+input.y*player.speed*dt));
  waveTimer+=dt;if(waveTimer>=14){waveTimer=0;spawnWave();say("Нова хвиля міньйонів вирушила на лінії!")}
  for(const u of [...mobs,...enemies,...allies,...minions]){if(u.hp<=0){if(u.respawn>0){u.respawn-=dt;if(u.respawn<=0){u.hp=u.max;u.cool=0}}continue}if(u.minion){const foes=u.kind==="ally"?[...minions.filter(v=>v.kind==="enemy"&&v.hp>0),...enemies.filter(v=>v.hp>0)]:[...minions.filter(v=>v.kind==="ally"&&v.hp>0),...allies.filter(v=>v.hp>0)];const target=foes.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];const enemyTowers=towers.filter(t=>t.team!==(u.kind==="ally"?"ally":"enemy")&&t.hp>0);const core= u.kind==="ally"?cores.enemy:cores.ally;if(target&&Math.hypot(target.x-u.x,target.y-u.y)<70){u.cool-=dt;if(u.cool<=0){u.cool=1.1;target.hp-=u.attack;if(target.hp<=0&&target.minion){target.respawn=0}}}else{const enemyTower=enemyTowers.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];const d=target?Math.hypot(target.x-u.x,target.y-u.y):enemyTower?Math.hypot(enemyTower.x-u.x,enemyTower.y-u.y):Math.hypot(core.x-u.x,core.y-u.y);const tx=target?target.x:enemyTower?enemyTower.x:core.x,ty=target?target.y:enemyTower?enemyTower.y:core.y;if(!target&&enemyTower&&d<46){u.cool-=dt;if(u.cool<=0){u.cool=1;enemyTower.hp=Math.max(0,enemyTower.hp-u.attack)}}else if(!target&&!enemyTower&&d<58){u.cool-=dt;if(u.cool<=0){u.cool=1;core.hp=Math.max(0,core.hp-u.attack*1.5)}}else{u.x+=(tx-u.x)/Math.max(d,1)*34*dt;u.y+=(ty-u.y)/Math.max(d,1)*34*dt}}continue}
  if(u.kind==="mob"&&u.radius>25){const d=Math.hypot(player.x-u.x,player.y-u.y);if(d<230){u.x+=(player.x-u.x)/Math.max(d,1)*24*dt;u.y+=(player.y-u.y)/Math.max(d,1)*24*dt;if(d<58){u.cool-=dt;if(u.cool<=0){u.cool=1.35;hp=Math.max(0,hp-u.attack);updateHud();say("ЛІСОВИЙ БОС завдав "+u.attack+" шкоди!")}}}}
@@ -100,7 +102,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  towers.forEach(t=>{const x=t.x-camX,y=t.y-camY;if(x>-80&&y>-80&&x<width+80&&y<height+80){ctx.fillStyle=t.team==="ally"?"#397b9b":"#9b4b4b";ctx.beginPath();ctx.moveTo(x,y-24);ctx.lineTo(x+20,y+18);ctx.lineTo(x-20,y+18);ctx.closePath();ctx.fill();ctx.strokeStyle="#e7d3a9";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#332c28";ctx.fillRect(x-23,y-31,46,4);ctx.fillStyle="#83cf8d";ctx.fillRect(x-23,y-31,46*t.hp/t.max,4)}});
  // player marker and soft range ring
  ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,hero.damage>85?55:46,0,Math.PI*2);ctx.strokeStyle="#d8c18a30";ctx.lineWidth=1;ctx.stroke();
- const heroVariant=hero.name==="AURELION"?"tank":hero.name==="NYX"?"assassin":"mage";drawWarrior(player.x-camX,player.y-camY,1.28,"ally",heroVariant);ctx.fillStyle="#f4e7c9";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText(hero.name,player.x-camX,player.y-camY+30);
+ const heroVariant=hero.name==="AURELION"?"tank":hero.name==="NYX"?"assassin":"mage";drawWarrior(player.x-camX,player.y-camY,1.28,"ally",heroVariant,playerFacing,elapsed,Math.hypot(input.x,input.y)>.08,attackAnim>0?attackAnim/.28:0);ctx.fillStyle="#f4e7c9";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText(hero.name,player.x-camX,player.y-camY+30);
  if(pointerId!==null){const r=canvas.getBoundingClientRect(),px=touchPoint.x-r.left,py=touchPoint.y-r.top;ctx.beginPath();ctx.arc(px,py,24,0,Math.PI*2);ctx.strokeStyle="#e8d6a9aa";ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle="#f2d9a4";ctx.fill()}
  const mm=app.querySelector<HTMLElement>("#minimap")!;
  let marker=mm.querySelector<HTMLElement>("span");
