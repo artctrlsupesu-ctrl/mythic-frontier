@@ -36,11 +36,11 @@ export function createArena3D(container:HTMLElement){
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
  function update(units:ModelUnit[],cx:number,cy:number,dt:number){const live=new Set(units.map(u=>u.id));for(const [id,a] of actors)if(!live.has(id)){scene.remove(a.root);actors.delete(id)}
   for(const u of units){let a=actors.get(u.id);if(!a){a=u.kind==="monster"||u.kind==="boss"?monster(u):warrior(u);actors.set(u.id,a);scene.add(a.root)}
-   a.root.position.set(u.x,0,u.y);a.root.rotation.y=-u.facing;a.root.scale.setScalar(u.kind==="hero"?1.1:u.kind==="boss"?1.6:u.kind==="monster"?.82:u.kind==="minion"?.62:.9);
+   a.root.position.set(u.x,0,u.y);a.root.rotation.y=-u.facing;a.root.scale.setScalar(14*(u.kind==="hero"?1.1:u.kind==="boss"?1.6:u.kind==="monster"?.82:u.kind==="minion"?.62:.9));
    a.phase+=dt*(u.moving?10:1.7);const swing=u.moving?Math.sin(a.phase)*.52:Math.sin(a.phase)*.025;a.leftLeg.rotation.x=swing;a.rightLeg.rotation.x=-swing;if(a.kind!=="monster"&&a.kind!=="boss"){a.leftArm.rotation.x=-swing*.6;a.rightArm.rotation.x=swing*.6}
    a.root.position.y=Math.abs(Math.sin(a.phase*2))*(u.moving?.04:.008);
   }
-  camera.position.set(cx,1250,cy);camera.up.set(0,0,-1);camera.lookAt(cx,0,cy);renderer.render(scene,camera)
+  camera.position.set(cx,1300,cy+280);camera.up.set(0,0,-1);camera.lookAt(cx,0,cy);renderer.render(scene,camera)
  }
  function dispose(){ro.disconnect();renderer.dispose();for(const a of actors.values())scene.remove(a.root);actors.clear();renderer.domElement.remove()}
  return{update,dispose,element:renderer.domElement};
