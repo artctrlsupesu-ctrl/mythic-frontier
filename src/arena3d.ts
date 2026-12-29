@@ -41,7 +41,7 @@ export function createArena3D(container:HTMLElement){
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-200,200,200,-200,.1,3000),renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:"high-performance",precision:"mediump"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className="arena-3d";container.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xd9efff,0x34402e,2));const sun=new THREE.DirectionalLight(0xffe0b3,2.2);sun.position.set(-250,650,350);scene.add(sun);
- const actors=new Map<string,Actor>();let w=1,h=1;
+ const actors=new Map<string,Actor>();let w=1,h=1,renderAccumulator=0;
  function resize(){const r=container.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);renderer.setSize(w,h,false);camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix()}
  const ro=new ResizeObserver(resize);ro.observe(container);resize();
  function update(units:ModelUnit[],cx:number,cy:number,dt:number){const live=new Set(units.map(u=>u.id));for(const [id,a] of actors)if(!live.has(id)){scene.remove(a.root);actors.delete(id)}
@@ -50,7 +50,7 @@ export function createArena3D(container:HTMLElement){
    a.phase+=dt*(u.moving?10:1.7);const swing=u.moving?Math.sin(a.phase)*.52:Math.sin(a.phase)*.025;a.leftLeg.rotation.x=swing;a.rightLeg.rotation.x=-swing;if(a.kind!=="monster"&&a.kind!=="boss"){a.leftArm.rotation.x=-swing*.6;a.rightArm.rotation.x=swing*.6}
    a.root.position.y=Math.abs(Math.sin(a.phase*2))*(u.moving?.04:.008);
   }
-  camera.position.set(cx,1300,cy+750);camera.up.set(0,1,0);camera.lookAt(cx,0,cy);renderer.render(scene,camera)
+  camera.position.set(cx,1300,cy+750);camera.up.set(0,1,0);camera.lookAt(cx,0,cy);renderAccumulator+=dt;if(renderAccumulator>=1/30){renderAccumulator%=1/30;renderer.render(scene,camera)}
  }
  function dispose(){ro.disconnect();renderer.dispose();for(const a of actors.values())scene.remove(a.root);actors.clear();renderer.domElement.remove()}
  return{update,dispose,element:renderer.domElement};
