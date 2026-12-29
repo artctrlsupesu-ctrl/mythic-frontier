@@ -39,7 +39,46 @@ export function startArena(hero:ArenaHero,back:()=>void){
  function attack(){if(attackCd>0||ended)return;attackCd=.42;const target=nearest([...mobs,...enemies,...minions.filter(u=>u.kind==="enemy")],112);if(target){damage(target,hero.damage+level*4);say("Удар! "+Math.round(hero.damage+level*4)+" шкоди");return}const tower=towers.find(t=>t.team==="enemy"&&t.hp>0&&Math.hypot(t.x-player.x,t.y-player.y)<105);if(tower){tower.hp=Math.max(0,tower.hp-(hero.damage+level*4));say(tower.hp===0?"Ворожу вежу зруйновано!":"Атакуєш ворожу вежу");return}if(Math.hypot(cores.enemy.x-player.x,cores.enemy.y-player.y)<100&&towers.filter(t=>t.team==="enemy").every(t=>t.hp<=0)){cores.enemy.hp=Math.max(0,cores.enemy.hp-hero.damage-level*4);if(!cores.enemy.hp){ended=true;say("ПЕРЕМОГА! Вороже ядро знищено.")}else say("Атакуєш вороже ядро!")}else say("Підійди ближче до цілі") }
  app.querySelector("#attack-live")!.addEventListener("click",attack);
  app.querySelectorAll<HTMLButtonElement>("[data-skill]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.skill);if(cooldown[n]>0)return;if(cooldown[n]>0)return;cooldown[n]=n===3?12:5;b.classList.add("cooldown");b.setAttribute("disabled","true");const targets=[...mobs,...enemies,...minions.filter(u=>u.kind==="enemy")].filter(u=>u.hp>0&&Math.hypot(u.x-player.x,u.y-player.y)<(n===3?220:145));if(n===2){hp=Math.min(hero.hp,hp+hero.hp*.18);updateHud();say("Арканне відновлення: +18% здоров'я")}else{for(const t of targets)damage(t,hero.damage*(n===3?2.1:n===1?1.45:1.1));say(targets.length?"Здібність влучила по "+targets.length+" цілях":"Здібність активована — цілей поруч немає")}skillTimers[n]=window.setTimeout(()=>{b.classList.remove("cooldown");b.removeAttribute("disabled")},(n===3?12000:5000))}));
- function drawUnit(u:Unit,cameraX:number,cameraY:number){const x=u.x-cameraX,y=u.y-cameraY;if(x<-50||y<-50||x>width+50||y>height+50)return;ctx.beginPath();ctx.arc(x,y,u.radius,0,Math.PI*2);ctx.fillStyle=u.kind==="mob"?(u.radius>25?"#8b55a6":"#9a7846"):u.kind==="ally"?"#4d91c8":"#9b4f55";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=u.kind==="mob"?(u.radius>25?"#e0a8ff":"#e4c17a"):u.kind==="ally"?"#9bd5ff":"#ef9b91";ctx.stroke();ctx.fillStyle="#f5e8c9";ctx.fillRect(x-u.radius,y-u.radius-8,u.radius*2,3);ctx.fillStyle="#83cf8d";ctx.fillRect(x-u.radius,y-u.radius-8,u.radius*2*Math.max(0,u.hp/u.max),3);ctx.fillStyle="#fff";ctx.font="10px sans-serif";ctx.textAlign="center";ctx.fillText(u.kind==="mob"?(u.radius>25?"♛":"♟"):u.kind==="ally"?"✚":"✧",x,y+4)}
+ function poly(points:number[][],fill:string,stroke="#171b20"){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=stroke;ctx.stroke()}
+ function drawWarrior(x:number,y:number,scale:number,team:"ally"|"enemy",variant:"tank"|"assassin"|"mage"|"soldier"="soldier",angle=0){
+  const friendly=team==="ally",metal=friendly?"#4b91b9":"#a94f55",edge=friendly?"#a9e3f2":"#f2aaa0",dark=friendly?"#18394d":"#4a2028";
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
+  // Ground shadow, boots and flowing cloak
+  ctx.fillStyle="#07100db0";ctx.beginPath();ctx.ellipse(0,5,13,8,0,0,Math.PI*2);ctx.fill();
+  poly([[-8,-4],[-13,8],[-7,6],[0,13],[7,6],[13,8],[8,-4]],variant==="assassin"?"#33283f":dark);
+  ctx.fillStyle="#171b22";ctx.fillRect(-8,1,5,7);ctx.fillRect(3,1,5,7);
+  // Shoulders and plated torso
+  poly([[-10,-8],[-15,-5],[-12,1],[-7,0],[-5,7],[5,7],[7,0],[12,1],[15,-5],[10,-8],[6,-11],[-6,-11]],metal);
+  poly([[-6,-9],[0,-12],[6,-9],[5,1],[0,5],[-5,1]],friendly?"#9dc2c9":"#d49a8b",edge);
+  ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,2);ctx.stroke();
+  // Arms and gauntlets
+  poly([[-11,-7],[-17,-4],[-15,3],[-10,2],[-7,-3]],dark,edge);poly([[11,-7],[17,-4],[15,3],[10,2],[7,-3]],dark,edge);
+  // Helmet / face
+  ctx.beginPath();ctx.ellipse(0,-14,8,8,0,0,Math.PI*2);ctx.fillStyle=variant==="mage"?"#3b638d":"#8b9aa0";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=edge;ctx.stroke();
+  ctx.fillStyle="#17212b";ctx.fillRect(-5,-15,10,3);ctx.fillStyle=variant==="mage"?"#9deaff":"#f5d58e";ctx.fillRect(-3,-14,2,1.5);ctx.fillRect(2,-14,2,1.5);
+  if(variant==="tank"){poly([[-7,-20],[0,-31],[7,-20],[3,-17],[-3,-17]],"#d6b36f","#fff0c2");poly([[10,-7],[21,-10],[23,2],[15,7],[10,2]],"#b58d55","#f2d8a0");ctx.fillStyle="#e5c78b";ctx.fillRect(15,-4,4,2)}
+  else if(variant==="assassin"){poly([[-8,-17],[-15,-28],[-3,-23],[0,-18]],"#40304e","#b8a0e9");poly([[8,-17],[15,-28],[3,-23],[0,-18]],"#40304e","#b8a0e9");poly([[13,-5],[25,-18],[27,-16],[17,0]],"#c9d4e4","#fff")}
+  else if(variant==="mage"){ctx.strokeStyle="#d5c4ff";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(15,-4);ctx.lineTo(21,-25);ctx.stroke();ctx.beginPath();ctx.arc(21,-27,4,0,Math.PI*2);ctx.fillStyle="#8ceaff";ctx.fill();ctx.strokeStyle="#e2f7ff";ctx.stroke();poly([[-8,-7],[-17,4],[-12,10],[-5,1]],"#51437b","#b7a4ee")}
+  else{poly([[12,-5],[22,-16],[24,-14],[16,1]],"#c4d2d8","#fff")}
+  ctx.restore();
+ }
+ function drawUnit(u:Unit,cameraX:number,cameraY:number){
+  const x=u.x-cameraX,y=u.y-cameraY;if(x<-55||y<-55||x>width+55||y>height+55)return;
+  if(u.minion){drawWarrior(x,y,.48,u.kind==="ally"?"ally":"enemy","soldier");}
+  else if(u.kind==="mob"){
+   const boss=u.radius>25,scale=boss?1.65:.72;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+   ctx.fillStyle="#10120f99";ctx.beginPath();ctx.ellipse(0,7,18,9,0,0,Math.PI*2);ctx.fill();
+   // A creature with a hunched body, head, claws and horns — not a token circle.
+   poly([[-12,-5],[-18,-1],[-15,8],[-8,12],[0,9],[9,12],[16,5],[13,-6],[7,-12],[-7,-12]],boss?"#573b71":"#795b39",boss?"#d5a4ee":"#c4a16b");
+   poly([[-8,-9],[-13,-20],[-4,-15],[0,-18],[5,-14],[13,-20],[10,-7]],boss?"#a16cbd":"#9d8051");
+   ctx.beginPath();ctx.ellipse(0,-12,7,6,0,0,Math.PI*2);ctx.fillStyle=boss?"#a779bd":"#b18b5c";ctx.fill();ctx.strokeStyle=boss?"#e8c5ff":"#e2c48c";ctx.stroke();
+   ctx.fillStyle="#ffcf78";ctx.fillRect(-4,-13,3,2);ctx.fillRect(3,-13,3,2);
+   poly([[-12,0],[-21,8],[-15,10],[-7,5]],boss?"#67467e":"#8a6941");poly([[12,0],[21,8],[15,10],[7,5]],boss?"#67467e":"#8a6941");
+   if(boss){poly([[-8,-17],[-13,-29],[-2,-21]],"#c08be0");poly([[8,-17],[13,-29],[2,-21]],"#c08be0")}
+   ctx.restore();
+  }else drawWarrior(x,y,u.kind==="ally"?.82:.9,u.kind==="ally"?"ally":"enemy",u.kind==="ally"?"tank":"assassin");
+  ctx.fillStyle="#171b20";ctx.fillRect(x-u.radius-2,y-u.radius-13,u.radius*2+4,4);ctx.fillStyle="#82d49a";ctx.fillRect(x-u.radius-1,y-u.radius-12,(u.radius*2+2)*Math.max(0,u.hp/u.max),2);
+ }
  function frame(now:number){if(!alive)return;const dt=Math.min((now-last)/1000||0,.04);last=now;elapsed+=dt;attackCd=Math.max(0,attackCd-dt);cooldown.forEach((v,i)=>cooldown[i]=Math.max(0,v-dt));player.x=Math.max(40,Math.min(world.w-40,player.x+input.x*player.speed*dt));player.y=Math.max(40,Math.min(world.h-40,player.y+input.y*player.speed*dt));
  waveTimer+=dt;if(waveTimer>=14){waveTimer=0;spawnWave();say("Нова хвиля міньйонів вирушила на лінії!")}
  for(const u of [...mobs,...enemies,...allies,...minions]){if(u.hp<=0){if(u.respawn>0){u.respawn-=dt;if(u.respawn<=0){u.hp=u.max;u.cool=0}}continue}if(u.minion){const foes=u.kind==="ally"?[...minions.filter(v=>v.kind==="enemy"&&v.hp>0),...enemies.filter(v=>v.hp>0)]:[...minions.filter(v=>v.kind==="ally"&&v.hp>0),...allies.filter(v=>v.hp>0)];const target=foes.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];const enemyTowers=towers.filter(t=>t.team!==(u.kind==="ally"?"ally":"enemy")&&t.hp>0);const core= u.kind==="ally"?cores.enemy:cores.ally;if(target&&Math.hypot(target.x-u.x,target.y-u.y)<70){u.cool-=dt;if(u.cool<=0){u.cool=1.1;target.hp-=u.attack;if(target.hp<=0&&target.minion){target.respawn=0}}}else{const enemyTower=enemyTowers.sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];const d=target?Math.hypot(target.x-u.x,target.y-u.y):enemyTower?Math.hypot(enemyTower.x-u.x,enemyTower.y-u.y):Math.hypot(core.x-u.x,core.y-u.y);const tx=target?target.x:enemyTower?enemyTower.x:core.x,ty=target?target.y:enemyTower?enemyTower.y:core.y;if(!target&&enemyTower&&d<46){u.cool-=dt;if(u.cool<=0){u.cool=1;enemyTower.hp=Math.max(0,enemyTower.hp-u.attack)}}else if(!target&&!enemyTower&&d<58){u.cool-=dt;if(u.cool<=0){u.cool=1;core.hp=Math.max(0,core.hp-u.attack*1.5)}}else{u.x+=(tx-u.x)/Math.max(d,1)*34*dt;u.y+=(ty-u.y)/Math.max(d,1)*34*dt}}continue}
@@ -61,7 +100,7 @@ export function startArena(hero:ArenaHero,back:()=>void){
  towers.forEach(t=>{const x=t.x-camX,y=t.y-camY;if(x>-80&&y>-80&&x<width+80&&y<height+80){ctx.fillStyle=t.team==="ally"?"#397b9b":"#9b4b4b";ctx.beginPath();ctx.moveTo(x,y-24);ctx.lineTo(x+20,y+18);ctx.lineTo(x-20,y+18);ctx.closePath();ctx.fill();ctx.strokeStyle="#e7d3a9";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#332c28";ctx.fillRect(x-23,y-31,46,4);ctx.fillStyle="#83cf8d";ctx.fillRect(x-23,y-31,46*t.hp/t.max,4)}});
  // player marker and soft range ring
  ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,hero.damage>85?55:46,0,Math.PI*2);ctx.strokeStyle="#d8c18a30";ctx.lineWidth=1;ctx.stroke();
- ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,player.r,0,Math.PI*2);ctx.fillStyle=hero.color;ctx.fill();ctx.strokeStyle="#fff4d5";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#13202b";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText(hero.symbol,player.x-camX,player.y-camY+6);
+ const heroVariant=hero.name==="AURELION"?"tank":hero.name==="NYX"?"assassin":"mage";drawWarrior(player.x-camX,player.y-camY,1.28,"ally",heroVariant);ctx.fillStyle="#f4e7c9";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText(hero.name,player.x-camX,player.y-camY+30);
  if(pointerId!==null){const r=canvas.getBoundingClientRect(),px=touchPoint.x-r.left,py=touchPoint.y-r.top;ctx.beginPath();ctx.arc(px,py,24,0,Math.PI*2);ctx.strokeStyle="#e8d6a9aa";ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle="#f2d9a4";ctx.fill()}
  const mm=app.querySelector<HTMLElement>("#minimap")!;
  let marker=mm.querySelector<HTMLElement>("span");
